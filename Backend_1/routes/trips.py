@@ -26,7 +26,7 @@ def create_trip(request: CreateTripRequest):
     if user is None:
         raise HTTPException(
             status_code=404,
-            detail="User not found."
+            detail="Error 404 : User not found."
         )
 
     trips = read_json("trips.json")
@@ -90,7 +90,7 @@ def get_specific_trip(user_id: str, trip_id: str):
 
     users = read_json("users.json")
 
-    # Check that the user exists
+    # Checking if user exists or not
     user = next(
         (
             user for user in users
