@@ -1,0 +1,10 @@
+[
+    {
+        "trip_id": "TRIP-E02BA31F",
+        "user_id": "USR-F37D8173",
+        "destination": "Agra",
+        "start_location": "Delhi",
+        "start_date": "2026-09-01",
+        "end_date": "2026-09-03"
+    }
+]
