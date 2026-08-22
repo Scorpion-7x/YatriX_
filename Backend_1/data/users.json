@@ -4,17 +4,5 @@
         "name": "string",
         "email": "user@example.com",
         "password": "string"
-    },
-    {
-        "user_id": "USR-F37D8173",
-        "name": "Vinayak",
-        "email": "vinayak@gmail.com",
-        "password": "12345678"
-    },
-    {
-        "user_id": "USR-8ECF4512",
-        "name": "Vinayak",
-        "email": "use1r@example.com",
-        "password": "fvbnrifvgb"
     }
 ]
