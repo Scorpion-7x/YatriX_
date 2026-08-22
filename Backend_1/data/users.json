@@ -4,5 +4,11 @@
         "name": "string",
         "email": "user@example.com",
         "password": "string"
+    },
+    {
+        "user_id": "USR-4083F547",
+        "name": "vinayak",
+        "email": "vinayak@gmail.com",
+        "password": "12345678"
     }
 ]
