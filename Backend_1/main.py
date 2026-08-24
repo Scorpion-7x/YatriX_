@@ -5,6 +5,7 @@ from routes.auth import router as auth_router
 from routes.users import router as users_router
 from routes.trips import router as trips_router
 from routes.saved_places import router as saved_places_router
+from routes.weather import router as weather_router
 
 
 app = FastAPI(
@@ -26,6 +27,7 @@ app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(trips_router)
 app.include_router(saved_places_router)
+app.include_router(weather_router)
 
 @app.get("/")
 def root():
