@@ -4,15 +4,6 @@
 
 YatriX is a full-stack travel web app. It builds a day-by-day trip plan from real places, warns you when bad weather will spoil an outdoor plan, connects you with other travellers in destination communities, recommends trending places with blog-style guides, and lets a group split a trip budget and pay their shares through a payment gateway.
 
-It is our project for **Database Systems and Web (15B17CI371)** at Jaypee Institute of Information Technology, Noida.
-
-| | |
-|---|---|
-| **Team** | Utkarsh Trivedi (2501200067) · Bitthal Bhai Vinayak (2501200085) |
-| **Batch / Branch** | G-3 · Mathematics and Computing |
-| **Session** | August 2026 – December 2026 (3rd Semester) |
-| **Submitted to** | Dr. Kirti Jain |
-
 **Stack:** React 19 · Vite · Tailwind CSS · FastAPI (Python) · PostgreSQL · OpenStreetMap · OSRM · Open-Meteo · Wikipedia · Razorpay
 
 ---
