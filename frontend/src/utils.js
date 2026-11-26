@@ -1,0 +1,100 @@
+// Helpers for trips, places and weather.
+
+// Today as "YYYY-MM-DD" in local time (matches <input type="date"> values).
+export function today() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export function tripStatus(trip) {
+  const t = today();
+  if (trip.end_date < t) return "completed";
+  if (trip.start_date > t) return "upcoming";
+  return "ongoing";
+}
+
+export const STATUS_STYLE = {
+  upcoming: { label: "Upcoming", cls: "bg-saffron/20 text-amber-800" },
+  ongoing: { label: "On the road", cls: "bg-sea/15 text-sea" },
+  completed: { label: "Completed", cls: "bg-ink/10 text-ink-soft" },
+};
+
+export function tripDays(trip) {
+  const ms = new Date(trip.end_date) - new Date(trip.start_date);
+  const days = Math.round(ms / 86400000) + 1;
+  return Number.isFinite(days) && days > 0 ? days : 1;
+}
+
+export function daysUntil(dateStr) {
+  return Math.round((new Date(dateStr) - new Date(today())) / 86400000);
+}
+
+// "Delhi" -> "DEL", used like an airport code on the boarding pass.
+export function cityCode(name = "") {
+  const letters = name.replace(/[^a-zA-Z]/g, "").toUpperCase();
+  return (letters + "XXX").slice(0, 3);
+}
+
+export function formatDate(dateStr, opts = { day: "numeric", month: "short", year: "numeric" }) {
+  const d = new Date(dateStr);
+  return Number.isNaN(d.getTime()) ? dateStr : d.toLocaleDateString("en-IN", opts);
+}
+
+// ---------- Geocoding (city name -> coordinates) ----------
+// The backend's weather and saved-places routes need latitude/longitude,
+// so we look up coordinates from Open-Meteo's free geocoding API (no key needed).
+export async function geocode(query, count = 5) {
+  const url =
+    "https://geocoding-api.open-meteo.com/v1/search?" +
+    new URLSearchParams({ name: query, count, language: "en", format: "json" });
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Location search is unavailable right now.");
+  const data = await res.json();
+  return (data.results || []).map((r) => ({
+    name: r.name,
+    region: [r.admin1, r.country].filter(Boolean).join(", "),
+    latitude: r.latitude,
+    longitude: r.longitude,
+  }));
+}
+
+// ---------- WMO weather codes (returned by Open-Meteo) ----------
+export function weatherInfo(code) {
+  if (code === 0) return { label: "Clear sky", icon: "☀️" };
+  if ([1, 2].includes(code)) return { label: "Partly cloudy", icon: "⛅" };
+  if (code === 3) return { label: "Overcast", icon: "☁️" };
+  if ([45, 48].includes(code)) return { label: "Fog", icon: "🌫️" };
+  if (code >= 51 && code <= 57) return { label: "Drizzle", icon: "🌦️" };
+  if (code >= 61 && code <= 67) return { label: "Rain", icon: "🌧️" };
+  if (code >= 71 && code <= 77) return { label: "Snow", icon: "❄️" };
+  if (code >= 80 && code <= 82) return { label: "Rain showers", icon: "🌦️" };
+  if (code >= 85 && code <= 86) return { label: "Snow showers", icon: "🌨️" };
+  if (code >= 95) return { label: "Thunderstorm", icon: "⛈️" };
+  return { label: "Unknown", icon: "🌡️" };
+}
+
+export const PLACE_CATEGORIES = [
+  { value: "city", label: "City", icon: "🏙️" },
+  { value: "monument", label: "Monument", icon: "🏛️" },
+  { value: "nature", label: "Nature", icon: "🏞️" },
+  { value: "beach", label: "Beach", icon: "🏖️" },
+  { value: "religious", label: "Religious", icon: "🛕" },
+  { value: "food", label: "Food", icon: "🍛" },
+  { value: "stay", label: "Stay", icon: "🏨" },
+  { value: "other", label: "Other", icon: "📍" },
+];
+
+export function categoryIcon(value) {
+  return PLACE_CATEGORIES.find((c) => c.value === value)?.icon || "📍";
+}
+
+// OpenStreetMap embed URL with a marker at the given point.
+export function osmEmbedUrl(lat, lon, zoom = 0.05) {
+  const bbox = [lon - zoom, lat - zoom, lon + zoom, lat + zoom].join(",");
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}`;
+}
+
+export function osmLink(lat, lon) {
+  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=13/${lat}/${lon}`;
+}
