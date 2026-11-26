@@ -6,14 +6,6 @@ save the places they want to visit, and manage their account, all in one place.
 It is our project for **Database Systems and Web (15B17CI371)** at Jaypee Institute of Information
 Technology, Noida.
 
-| | |
-|---|---|
-| **Team** | Utkarsh Trivedi (2501200067) · Bitthal Bhai Vinayak (2501200085) |
-| **Batch / Branch** | G-3 · Mathematics and Computing |
-| **Session** | August 2026 – December 2026 (3rd Semester) |
-| **Submitted to** | Dr. Kirti Jain |
-
----
 
 ## Features
 
