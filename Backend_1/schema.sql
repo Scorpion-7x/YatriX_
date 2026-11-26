@@ -284,3 +284,7 @@ SELECT m.trip_id, m.user_id, m.role, m.share_amount, m.joined_at,
 FROM trip_members m
 LEFT JOIN payments p ON p.trip_id = m.trip_id AND p.user_id = m.user_id
 GROUP BY m.trip_id, m.user_id, m.role, m.share_amount, m.joined_at;
+
+-- Photos are now saved as web-sized Wikimedia thumbnails: re-fetch anything missing or saved the old way
+UPDATE destination_guides SET image_fetched = FALSE WHERE image_url IS NULL OR image_url NOT LIKE '%/thumb/%';
+UPDATE guide_attractions  SET image_fetched = FALSE WHERE image_url IS NULL OR image_url NOT LIKE '%/thumb/%';

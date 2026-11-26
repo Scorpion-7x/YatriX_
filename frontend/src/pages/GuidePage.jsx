@@ -71,7 +71,7 @@ export default function GuidePage() {
     <article>
       {/* Hero */}
       <header className="relative">
-        <Photo src={guide.image_url} alt={guide.name} className="h-[26rem] w-full md:h-[32rem]" />
+        <Photo src={guide.image_url} wikiTitle={guide.wiki_title} width={1280} alt={guide.name} className="h-[26rem] w-full md:h-[32rem]" />
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-ink/10" />
         <div className="absolute inset-x-0 bottom-0">
           <div className="mx-auto max-w-4xl px-5 pb-10 text-sand">
@@ -137,7 +137,7 @@ export default function GuidePage() {
             {attractions.map((a) => (
               <li key={a.attraction_id} className="card grid gap-0 overflow-hidden !p-0 md:grid-cols-5" data-testid="attraction">
                 <div className="relative md:col-span-2">
-                  <Photo src={a.thumb_url || a.image_url} alt={a.name} label={`${activityIcon(a.category)} ${a.name}`} className="h-56 w-full md:h-full" />
+                  <Photo src={a.thumb_url || a.image_url} wikiTitle={a.wiki_title} alt={a.name} label={`${activityIcon(a.category)} ${a.name}`} className="h-56 w-full md:h-full" />
                   <span className="absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-clay font-mono font-bold text-white shadow">
                     {a.position}
                   </span>

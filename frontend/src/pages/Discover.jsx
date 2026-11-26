@@ -47,10 +47,8 @@ export default function Discover() {
             <section>
               <h2 className="mb-4 text-3xl font-bold">{trending.length ? "🔥 Trending this week" : "✨ Featured destinations"}</h2>
               <div className="grid gap-5 md:grid-cols-3">
-                {featured.map((g, i) => (
-                  <div key={g.guide_id} className={i === 0 ? "md:col-span-2" : ""}>
-                    <GuideCard guide={g} size="big" />
-                  </div>
+                {featured.map((g) => (
+                  <GuideCard key={g.guide_id} guide={g} size="big" />
                 ))}
               </div>
             </section>

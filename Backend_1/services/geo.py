@@ -7,7 +7,14 @@ Calls to free external services (none need an API key):
 Every function returns None or [] instead of raising if the service is down,
 so a slow external API never breaks trip creation.
 """
+import logging
+import os
+import re
+import time
+
 import httpx
+
+log = logging.getLogger("uvicorn.error")
 
 GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
@@ -99,29 +106,43 @@ def nearby_places(latitude: float, longitude: float, interests: list[str], radiu
         return []
 
 
-WIKI_SUMMARY_URL = "https://en.wikipedia.org/api/rest_v1/page/summary/"
+WIKI_API_URL = "https://en.wikipedia.org/w/api.php"
+# Wikimedia rejects requests whose User-Agent doesn't say who is calling (HTTP 403)
+WIKI_HEADERS = {
+    "User-Agent": "YatriX/1.0 (DBW student project, JIIT Noida; https://github.com/Scorpion-7x/YatriX_)",
+    "Api-User-Agent": "YatriX/1.0 (DBW student project, JIIT Noida)",
+}
+_wiki_down_until = 0.0  # after a failure, wait a bit before trying Wikipedia again
+WIKI_RETRY_SECONDS = int(os.environ.get("WIKI_RETRY_SECONDS", "120"))
+
+
+def _wiki_size(url: str | None, width: int) -> str | None:
+    """Wikimedia thumbnail URLs contain '/<width>px-'; swap in another width."""
+    return re.sub(r"/\d+px-", f"/{width}px-", url, count=1) if url else None
 
 
 def wiki_image(title: str) -> dict | None:
     """
-    Photo for a Wikipedia page (from Wikimedia Commons).
+    Photo for a Wikipedia page (its lead image, from Wikimedia Commons), as a web-sized JPEG.
     Returns {"image": url|None, "thumb": url|None}, or None if Wikipedia couldn't be reached
     (so we can try again later instead of remembering "no photo").
     """
-    from urllib.parse import quote
-    try:
-        r = httpx.get(WIKI_SUMMARY_URL + quote(title.replace(" ", "_"), safe=""), headers=HEADERS,
-                      timeout=8, follow_redirects=True)
-    except httpx.HTTPError:
+    global _wiki_down_until
+    if time.time() < _wiki_down_until:
         return None
-    if r.status_code == 404:
+    params = {"action": "query", "prop": "pageimages", "piprop": "thumbnail", "pithumbsize": 1280,
+              "titles": title, "redirects": 1, "format": "json", "formatversion": 2}
+    try:
+        r = httpx.get(WIKI_API_URL, params=params, headers=WIKI_HEADERS, timeout=8, follow_redirects=True)
+        if r.status_code != 200:
+            raise ValueError(f"HTTP {r.status_code}: {r.text[:120]}")
+        pages = r.json().get("query", {}).get("pages", [])
+    except (httpx.HTTPError, ValueError) as e:
+        _wiki_down_until = time.time() + WIKI_RETRY_SECONDS
+        log.warning("Wikipedia photo lookup failed for %r (%s). The browser will try instead; retrying in 2 min.", title, e)
+        return None
+    page = pages[0] if pages else {}
+    image = (page.get("thumbnail") or {}).get("source")
+    if not image:  # page missing or has no lead image
         return {"image": None, "thumb": None}
-    if r.status_code != 200:
-        return None
-    try:
-        data = r.json()
-    except ValueError:
-        return None
-    original = (data.get("originalimage") or {}).get("source")
-    thumb = (data.get("thumbnail") or {}).get("source")
-    return {"image": original or thumb, "thumb": thumb or original}
+    return {"image": image, "thumb": _wiki_size(image, 640)}
