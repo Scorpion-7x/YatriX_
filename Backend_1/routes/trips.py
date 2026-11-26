@@ -3,13 +3,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from db import get_cursor, new_id
 from models.trips import CreateTripRequest, UpdateTripRequest
 from services import geo
+from services.group import add_owner, resplit_equally
 from services.security import current_user_id, ensure_same_user
 
 router = APIRouter(prefix="/api/trips", tags=["Trips"])
 
 TRIP_COLUMNS = """trip_id, user_id, destination, start_location, start_date, end_date,
     budget, travellers, travel_type, interests,
-    start_latitude, start_longitude, dest_latitude, dest_longitude, route_km, route_minutes, created_at"""
+    start_latitude, start_longitude, dest_latitude, dest_longitude, route_km, route_minutes, split_mode, created_at"""
 
 
 def locate(start_location: str, destination: str) -> dict:
@@ -31,6 +32,20 @@ def locate(start_location: str, destination: str) -> dict:
 def get_owned_trip(cur, trip_id: str, user_id: str) -> dict:
     """Fetch a trip, or raise 404 if it doesn't exist / belongs to someone else."""
     cur.execute(f"SELECT {TRIP_COLUMNS} FROM trips WHERE trip_id = %s AND user_id = %s", (trip_id, user_id))
+    trip = cur.fetchone()
+    if trip is None:
+        raise HTTPException(status_code=404, detail="Trip not found.")
+    return trip
+
+
+def get_member_trip(cur, trip_id: str, user_id: str) -> dict:
+    """Fetch a trip the user owns OR is a group member of (read-only access), else 404."""
+    cur.execute(
+        f"""SELECT {TRIP_COLUMNS} FROM trips
+            WHERE trip_id = %s
+              AND EXISTS (SELECT 1 FROM trip_members m WHERE m.trip_id = trips.trip_id AND m.user_id = %s)""",
+        (trip_id, user_id),
+    )
     trip = cur.fetchone()
     if trip is None:
         raise HTTPException(status_code=404, detail="Trip not found.")
@@ -63,6 +78,7 @@ def create_trip(request: CreateTripRequest, me: str = Depends(current_user_id)):
             ),
         )
         trip = cur.fetchone()
+        add_owner(cur, trip)  # the creator is the first member of the trip group
 
     return {"success": True, "message": "Trip created successfully.", "trip": trip}
 
@@ -72,7 +88,17 @@ def get_user_trips(user_id: str, me: str = Depends(current_user_id)):
     ensure_same_user(user_id, me)
 
     with get_cursor() as cur:
-        cur.execute(f"SELECT {TRIP_COLUMNS} FROM trips WHERE user_id = %s ORDER BY start_date", (user_id,))
+        # Your own trips + group trips you were added to
+        cur.execute(
+            f"""SELECT t.*, m.role AS my_role,
+                       (SELECT COUNT(*) FROM trip_members x WHERE x.trip_id = t.trip_id)::INTEGER AS member_count,
+                       u.name AS owner_name
+                FROM (SELECT {TRIP_COLUMNS} FROM trips) AS t
+                JOIN trip_members m ON m.trip_id = t.trip_id AND m.user_id = %s
+                JOIN users u ON u.user_id = t.user_id
+                ORDER BY t.start_date""",
+            (user_id,),
+        )
         trips = cur.fetchall()
 
     return {"success": True, "user_id": user_id, "trips": trips}
@@ -83,7 +109,7 @@ def get_specific_trip(user_id: str, trip_id: str, me: str = Depends(current_user
     ensure_same_user(user_id, me)
 
     with get_cursor() as cur:
-        trip = get_owned_trip(cur, trip_id, user_id)
+        trip = get_member_trip(cur, trip_id, user_id)
 
     return {"success": True, "trip": trip}
 
@@ -113,6 +139,8 @@ def update_trip(trip_id: str, request: UpdateTripRequest, me: str = Depends(curr
                 (*changes.values(), trip_id),
             )
             trip = cur.fetchone()
+            if "budget" in changes and trip["split_mode"] == "equal":
+                resplit_equally(cur, trip_id)
 
     return {"success": True, "message": "Trip updated successfully.", "trip": trip}
 
@@ -120,6 +148,11 @@ def update_trip(trip_id: str, request: UpdateTripRequest, me: str = Depends(curr
 @router.delete("/{trip_id}")
 def delete_trip(trip_id: str, me: str = Depends(current_user_id)):
     with get_cursor() as cur:
+        get_owned_trip(cur, trip_id, me)
+        cur.execute("SELECT 1 FROM payments WHERE trip_id = %s AND status = 'paid' LIMIT 1", (trip_id,))
+        if cur.fetchone():
+            raise HTTPException(status_code=409,
+                                detail="This trip has payments from the group, so it can't be deleted (the payment records are kept).")
         cur.execute("DELETE FROM trips WHERE trip_id = %s AND user_id = %s RETURNING trip_id", (trip_id, me))
         if cur.fetchone() is None:
             raise HTTPException(status_code=404, detail="Trip not found.")

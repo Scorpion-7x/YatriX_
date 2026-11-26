@@ -97,3 +97,31 @@ def nearby_places(latitude: float, longitude: float, interests: list[str], radiu
         return r.json().get("elements", [])
     except (httpx.HTTPError, ValueError):
         return []
+
+
+WIKI_SUMMARY_URL = "https://en.wikipedia.org/api/rest_v1/page/summary/"
+
+
+def wiki_image(title: str) -> dict | None:
+    """
+    Photo for a Wikipedia page (from Wikimedia Commons).
+    Returns {"image": url|None, "thumb": url|None}, or None if Wikipedia couldn't be reached
+    (so we can try again later instead of remembering "no photo").
+    """
+    from urllib.parse import quote
+    try:
+        r = httpx.get(WIKI_SUMMARY_URL + quote(title.replace(" ", "_"), safe=""), headers=HEADERS,
+                      timeout=8, follow_redirects=True)
+    except httpx.HTTPError:
+        return None
+    if r.status_code == 404:
+        return {"image": None, "thumb": None}
+    if r.status_code != 200:
+        return None
+    try:
+        data = r.json()
+    except ValueError:
+        return None
+    original = (data.get("originalimage") or {}).get("source")
+    thumb = (data.get("thumbnail") or {}).get("source")
+    return {"image": original or thumb, "thumb": thumb or original}

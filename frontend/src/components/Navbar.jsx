@@ -4,6 +4,7 @@ import { useAuth } from "../auth.jsx";
 
 const links = [
   { to: "/dashboard", label: "Dashboard" },
+  { to: "/discover", label: "Discover" },
   { to: "/trips", label: "My Trips" },
   { to: "/explore", label: "Explore" },
   { to: "/places", label: "Saved Places" },
@@ -21,7 +22,7 @@ export default function Navbar() {
   };
 
   const linkClass = ({ isActive }) =>
-    `rounded-full px-4 py-2 text-sm font-bold transition ${
+    `rounded-full px-3.5 py-2 text-sm font-bold transition ${
       isActive ? "bg-ink text-sand" : "text-ink-soft hover:bg-line/60 hover:text-ink"
     }`;
 
@@ -37,14 +38,14 @@ export default function Navbar() {
 
         {user ? (
           <>
-            <div className="hidden items-center gap-1 md:flex">
+            <div className="hidden items-center gap-1 lg:flex">
               {links.map((l) => (
                 <NavLink key={l.to} to={l.to} className={linkClass}>
                   {l.label}
                 </NavLink>
               ))}
             </div>
-            <div className="hidden items-center gap-2 md:flex">
+            <div className="hidden items-center gap-2 lg:flex">
               <NavLink to="/profile" className={linkClass}>
                 👤 {user.name.split(" ")[0]}
               </NavLink>
@@ -52,7 +53,7 @@ export default function Navbar() {
                 Log out
               </button>
             </div>
-            <button className="btn-ghost !px-3 !py-2 md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
+            <button className="btn-ghost !px-3 !py-2 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
               ☰
             </button>
           </>
@@ -69,7 +70,7 @@ export default function Navbar() {
       </nav>
 
       {user && open && (
-        <div className="flex flex-col gap-1 border-t border-line px-5 py-3 md:hidden" onClick={() => setOpen(false)}>
+        <div className="flex flex-col gap-1 border-t border-line px-5 py-3 lg:hidden" onClick={() => setOpen(false)}>
           {[...links, { to: "/profile", label: "Profile" }].map((l) => (
             <NavLink key={l.to} to={l.to} className={linkClass}>
               {l.label}

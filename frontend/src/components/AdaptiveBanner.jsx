@@ -55,7 +55,7 @@ export default function AdaptiveBanner({ data, loading, error, onApply }) {
             <ul className="mt-3 space-y-2">
               {a.suggestions.map((s, i) => {
                 const key = `${a.day_number}-${i}`;
-                const actionable = s.type === "swap" || s.type === "replace";
+                const actionable = Boolean(onApply) && (s.type === "swap" || s.type === "replace");
                 return (
                   <li key={key} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-paper px-3 py-2 text-sm">
                     <span>

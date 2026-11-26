@@ -165,3 +165,19 @@ export function timeAgo(iso) {
   if (days < 30) return `${Math.floor(days)}d ago`;
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
+
+// ---------- Discover ----------
+export const GUIDE_TAGS = {
+  heritage: "🏰 Heritage", beach: "🏖️ Beaches", mountains: "🏔️ Mountains", nature: "🌿 Nature",
+  spiritual: "🛕 Spiritual", food: "🍛 Food", adventure: "🧗 Adventure", culture: "🎭 Culture",
+  nightlife: "🌃 Nightlife", shopping: "🛍️ Shopping", lakes: "🛶 Lakes", romantic: "💞 Romantic",
+};
+export const tagLabel = (t) => GUIDE_TAGS[t] || t;
+
+// Map a guide attraction category to a Saved Places category
+export const ATTRACTION_TO_PLACE = {
+  heritage: "monument", culture: "monument", nature: "nature", beach: "beach",
+  spiritual: "religious", adventure: "nature", relaxation: "other",
+};
+
+export const wikiLink = (title) => `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;

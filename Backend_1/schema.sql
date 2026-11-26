@@ -175,3 +175,112 @@ INSERT INTO communities (community_id, name, region, description, latitude, long
     ('CPL-UDAIPUR1', 'Udaipur',   'Rajasthan, India',        'The City of Lakes: palaces, sunsets and boat rides.',         24.5854, 73.7125),
     ('CPL-MUNNAR01', 'Munnar',    'Kerala, India',           'Tea gardens, misty hills and waterfalls.',                    10.0889, 77.0595)
 ON CONFLICT DO NOTHING;
+
+-- =====================================================================
+-- Phase 3: Discover - destination guides, trending places
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS destination_guides (
+    guide_id        VARCHAR(30)  PRIMARY KEY,              -- e.g. jaipur
+    name            VARCHAR(100) NOT NULL,
+    region          VARCHAR(150) NOT NULL,
+    tagline         VARCHAR(200) NOT NULL,
+    overview        TEXT         NOT NULL,
+    best_time       VARCHAR(150) NOT NULL,
+    ideal_days      VARCHAR(30)  NOT NULL,
+    budget_min      INTEGER      NOT NULL CHECK (budget_min >= 0),   -- per person per day, INR
+    budget_max      INTEGER      NOT NULL CHECK (budget_max >= budget_min),
+    how_to_reach    TEXT[]       NOT NULL DEFAULT '{}',
+    food            TEXT[]       NOT NULL DEFAULT '{}',
+    tips            TEXT[]       NOT NULL DEFAULT '{}',
+    tags            TEXT[]       NOT NULL DEFAULT '{}',
+    latitude        DOUBLE PRECISION NOT NULL,
+    longitude       DOUBLE PRECISION NOT NULL,
+    wiki_title      VARCHAR(200),                          -- Wikipedia page used for the photo
+    image_url       TEXT,                                  -- cached from Wikipedia
+    thumb_url       TEXT,
+    image_fetched   BOOLEAN      NOT NULL DEFAULT FALSE,
+    featured_rank   SMALLINT     NOT NULL DEFAULT 100      -- default order when nothing is trending
+);
+
+CREATE TABLE IF NOT EXISTS guide_attractions (
+    attraction_id   VARCHAR(40)  PRIMARY KEY,              -- e.g. jaipur-1
+    guide_id        VARCHAR(30)  NOT NULL REFERENCES destination_guides(guide_id) ON DELETE CASCADE,
+    position        SMALLINT     NOT NULL,
+    name            VARCHAR(150) NOT NULL,
+    category        VARCHAR(20)  NOT NULL,
+    description     TEXT         NOT NULL,
+    latitude        DOUBLE PRECISION,
+    longitude       DOUBLE PRECISION,
+    wiki_title      VARCHAR(200),
+    image_url       TEXT,
+    thumb_url       TEXT,
+    image_fetched   BOOLEAN      NOT NULL DEFAULT FALSE,
+    UNIQUE (guide_id, position)
+);
+
+-- Who opened which guide (used for "trending")
+CREATE TABLE IF NOT EXISTS guide_views (
+    guide_id   VARCHAR(30)  NOT NULL REFERENCES destination_guides(guide_id) ON DELETE CASCADE,
+    user_id    VARCHAR(20)  NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    viewed_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_guide_views ON guide_views(guide_id, viewed_at);
+
+-- Communities for the two guide destinations that weren't in the first list
+INSERT INTO communities (community_id, name, region, description, latitude, longitude) VALUES
+    ('CPL-DARJEELG', 'Darjeeling', 'West Bengal, India', 'Tea gardens, the toy train and sunrise over Kanchenjunga.', 27.0410, 88.2663),
+    ('CPL-HAMPI001', 'Hampi',      'Karnataka, India',   'Ruins of the Vijayanagara Empire among giant boulders.',    15.3350, 76.4600)
+ON CONFLICT DO NOTHING;
+
+-- ============ Group trips: who is travelling and how much each person pays ============
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS split_mode VARCHAR(10) NOT NULL DEFAULT 'equal';
+DO $$ BEGIN
+    ALTER TABLE trips ADD CONSTRAINT trips_split_mode_check CHECK (split_mode IN ('equal', 'custom'));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+CREATE TABLE IF NOT EXISTS trip_members (
+    trip_id       VARCHAR(20)  NOT NULL REFERENCES trips(trip_id) ON DELETE CASCADE,
+    user_id       VARCHAR(20)  NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    role          VARCHAR(10)  NOT NULL DEFAULT 'member' CHECK (role IN ('owner', 'member')),
+    share_amount  INTEGER      NOT NULL DEFAULT 0 CHECK (share_amount >= 0),   -- INR this person should pay
+    joined_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (trip_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_trip_members_user ON trip_members(user_id);
+
+-- Every trip owner is also a member of their own trip (fills in trips made before this phase)
+INSERT INTO trip_members (trip_id, user_id, role, share_amount)
+SELECT trip_id, user_id, 'owner', COALESCE(budget, 0) FROM trips
+ON CONFLICT DO NOTHING;
+
+-- ============ Payments made through the gateway (Razorpay, or demo mode without keys) ============
+CREATE TABLE IF NOT EXISTS payments (
+    payment_id           VARCHAR(20)  PRIMARY KEY,         -- e.g. PAY-1A2B3C4D
+    trip_id              VARCHAR(20)  NOT NULL REFERENCES trips(trip_id) ON DELETE CASCADE,
+    user_id              VARCHAR(20)  NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    amount               INTEGER      NOT NULL CHECK (amount > 0),              -- INR (Razorpay gets paise)
+    currency             CHAR(3)      NOT NULL DEFAULT 'INR',
+    note                 VARCHAR(120),
+    status               VARCHAR(10)  NOT NULL DEFAULT 'created'
+                         CHECK (status IN ('created', 'paid', 'failed')),
+    provider             VARCHAR(10)  NOT NULL CHECK (provider IN ('razorpay', 'demo')),
+    provider_order_id    VARCHAR(60)  NOT NULL UNIQUE,
+    provider_payment_id  VARCHAR(60)  UNIQUE,
+    provider_signature   VARCHAR(128),
+    failure_reason       VARCHAR(200),
+    created_at           TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    paid_at              TIMESTAMPTZ,
+    CHECK (status <> 'paid' OR (provider_payment_id IS NOT NULL AND paid_at IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS idx_payments_trip ON payments(trip_id, user_id);
+
+-- How much each member has paid against their share
+CREATE OR REPLACE VIEW member_contributions AS
+SELECT m.trip_id, m.user_id, m.role, m.share_amount, m.joined_at,
+       COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'paid'), 0)::INTEGER AS paid_amount,
+       GREATEST(m.share_amount - COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'paid'), 0), 0)::INTEGER AS remaining
+FROM trip_members m
+LEFT JOIN payments p ON p.trip_id = m.trip_id AND p.user_id = m.user_id
+GROUP BY m.trip_id, m.user_id, m.role, m.share_amount, m.joined_at;

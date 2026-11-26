@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api.js";
 import { useAuth } from "../auth.jsx";
 import BoardingPass from "../components/BoardingPass.jsx";
+import GuideCard from "../components/GuideCard.jsx";
 import { Alert, EmptyState, Spinner } from "../components/ui.jsx";
 import { categoryIcon, tripStatus } from "../utils.js";
 
@@ -17,6 +18,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [trips, setTrips] = useState(null);
   const [places, setPlaces] = useState([]);
+  const [guides, setGuides] = useState([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -29,6 +31,10 @@ export default function Dashboard() {
         setError(e.message);
         setTrips([]);
       });
+    api
+      .getGuides()
+      .then((r) => setGuides(r.guides.slice(0, 3)))
+      .catch(() => {}); // the dashboard still works without guides
   }, [user.user_id]);
 
   const active = (trips || [])
@@ -131,6 +137,22 @@ export default function Dashboard() {
               </div>
             </section>
           </div>
+
+          {guides.length > 0 && (
+            <section>
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-2xl font-bold">{guides.some((g) => g.trending_rank) ? "🔥 Trending destinations" : "✨ Get inspired"}</h2>
+                <Link to="/discover" className="text-sm font-bold text-clay hover:underline">
+                  Discover more →
+                </Link>
+              </div>
+              <div className="grid gap-5 sm:grid-cols-3">
+                {guides.map((g) => (
+                  <GuideCard key={g.guide_id} guide={g} />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       )}
     </div>

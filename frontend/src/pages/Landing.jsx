@@ -4,19 +4,16 @@ import { useAuth } from "../auth.jsx";
 const available = [
   { icon: "🪄", title: "Smart Travel Planning", text: "Tell us your budget, interests and travel type. Get a day-by-day plan built from real places." },
   { icon: "🌧️", title: "Adaptive Plans", text: "Bad weather on a trip day? See which outdoor plans are affected and fix them in one click." },
+  { icon: "🌏", title: "Discover Destinations", text: "Trending places with photos and full travel guides: where to go, when, what to eat and how to get there." },
   { icon: "👥", title: "Explore & Communities", text: "Join destination communities. Share posts, ask questions, run polls, vote and comment." },
   { icon: "💎", title: "Updates & Hidden Gems", text: "Live traveller updates and community-ranked hidden gems for the places you're visiting." },
   { icon: "🎫", title: "Trip Planner", text: "Create trips with start point, destination and dates — all kept in one place." },
   { icon: "🌦️", title: "Destination Weather", text: "Live conditions and a 7-day forecast, with your trip days highlighted." },
   { icon: "📍", title: "Saved Places", text: "Bookmark cities, monuments and food spots, pinned on OpenStreetMap." },
-  { icon: "👤", title: "Your Profile", text: "Manage your account details any time." },
+  { icon: "💳", title: "Group Trips & Payments", text: "Add friends to a trip, split the budget and let everyone pay their share securely with UPI or card." },
 ];
 
-const coming = [
-  "Group & collaborative trips",
-  "Memory Quests & coin rewards",
-  "Travel history, Memory Map & Travel Story",
-];
+const coming = ["Memory Map & Travel Story"];
 
 export default function Landing() {
   const { user } = useAuth();

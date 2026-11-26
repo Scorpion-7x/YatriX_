@@ -19,7 +19,14 @@ export default function BoardingPass({ trip, asLink = true, large = false }) {
           <span className="truncate font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-ink-soft">
             YatriX · {trip.trip_id}
           </span>
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${badge.cls}`}>{badge.label}</span>
+          <span className="flex shrink-0 gap-1">
+            {trip.member_count > 1 && (
+              <span className="rounded-full bg-sea/10 px-2.5 py-0.5 text-xs font-bold text-sea" title="Group trip">
+                👥 {trip.member_count}
+              </span>
+            )}
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${badge.cls}`}>{badge.label}</span>
+          </span>
         </div>
 
         <div className="mt-4 flex items-center gap-3">
@@ -31,6 +38,9 @@ export default function BoardingPass({ trip, asLink = true, large = false }) {
           </div>
           <City code={cityCode(trip.destination)} name={trip.destination} large={large} align="right" />
         </div>
+        {trip.my_role === "member" && trip.owner_name && (
+          <p className="mt-3 truncate text-xs font-bold text-sea">Group trip · planned by {trip.owner_name}</p>
+        )}
       </div>
 
       {/* Perforated stub */}

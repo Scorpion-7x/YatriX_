@@ -51,9 +51,11 @@ function DayCard({ trip, day, days, items, onMove, onDelete, onAdd }) {
           <span className="font-display text-2xl font-bold">Day {day}</span>
           <span className="font-mono text-xs uppercase text-ink-soft">{dayDate(trip, day)}</span>
         </div>
-        <button className="text-sm font-bold text-clay hover:underline" onClick={() => setAdding(!adding)}>
-          {adding ? "Close" : "+ Add activity"}
-        </button>
+        {onAdd && (
+          <button className="text-sm font-bold text-clay hover:underline" onClick={() => setAdding(!adding)}>
+            {adding ? "Close" : "+ Add activity"}
+          </button>
+        )}
       </header>
 
       {items.length === 0 && !adding && <p className="px-5 py-4 text-sm text-ink-soft">Free day. Nothing planned yet.</p>}
@@ -149,7 +151,7 @@ function ItemRow({ item, days, onMove, onDelete }) {
           </div>
         )}
       </div>
-      <div className="flex gap-1">
+      {onMove && <div className="flex gap-1">
         <button className="rounded-full px-2 py-1 text-sm text-ink-soft hover:bg-line/60" title="Move" aria-label={`Move ${item.title}`} onClick={() => setMoving(!moving)}>
           ↕
         </button>
@@ -161,7 +163,7 @@ function ItemRow({ item, days, onMove, onDelete }) {
         >
           🗑
         </button>
-      </div>
+      </div>}
     </li>
   );
 }

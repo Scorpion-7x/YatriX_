@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api.js";
 import { useAuth } from "../auth.jsx";
 import BoardingPass from "../components/BoardingPass.jsx";
@@ -100,6 +100,8 @@ export function TripsList() {
 export function NewTrip() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  // "Plan a trip to X" from a Discover guide pre-fills the destination
+  const prefill = useLocation().state?.destination;
 
   const create = async (trip) => {
     const res = await api.createTrip({ user_id: user.user_id, ...trip });
@@ -110,7 +112,7 @@ export function NewTrip() {
     <div className="mx-auto max-w-3xl px-5 py-10">
       <PageHeader eyebrow="New trip" title="Where are you headed?" />
       <div className="card !p-8">
-        <TripForm submitLabel="Create trip ✈" onSubmit={create} onCancel={() => navigate(-1)} />
+        <TripForm initial={prefill ? { destination: prefill } : {}} submitLabel="Create trip ✈" onSubmit={create} onCancel={() => navigate(-1)} />
       </div>
     </div>
   );

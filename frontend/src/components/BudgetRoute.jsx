@@ -13,9 +13,11 @@ export default function BudgetRoute({ trip, budget, transport, onEdit }) {
         {!budget ? (
           <div className="mt-4 text-ink-soft">
             <p>Add a total budget to see how to split it across travel, stay, food and activities.</p>
-            <button className="btn-ghost mt-4" onClick={onEdit}>
-              Add a budget
-            </button>
+            {onEdit && (
+              <button className="btn-ghost mt-4" onClick={onEdit}>
+                Add a budget
+              </button>
+            )}
           </div>
         ) : (
           <div className="mt-4 space-y-5">

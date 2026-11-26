@@ -95,6 +95,18 @@ export const api = {
     request(`/api/trip-plans/${tripId}/replace`, { method: "POST", body: { item_id: itemId, backup_id: backupId } }),
   getAdaptive: (tripId) => request(`/api/trip-plans/${tripId}/adaptive`),
 
+  // Group trips + payments
+  getGroup: (tripId) => request(`/api/trip-groups/${tripId}`),
+  addMember: (tripId, email) => request(`/api/trip-groups/${tripId}/members`, { method: "POST", body: { email } }),
+  setShare: (tripId, userId, shareAmount) =>
+    request(`/api/trip-groups/${tripId}/members/${userId}`, { method: "PUT", body: { share_amount: shareAmount } }),
+  removeMember: (tripId, userId) => request(`/api/trip-groups/${tripId}/members/${userId}`, { method: "DELETE" }),
+  splitEqually: (tripId) => request(`/api/trip-groups/${tripId}/split-equally`, { method: "POST" }),
+  createPaymentOrder: (tripId, amount, note) =>
+    request("/api/payments/order", { method: "POST", body: { trip_id: tripId, ...(amount ? { amount } : {}), ...(note ? { note } : {}) } }),
+  verifyPayment: (details) => request("/api/payments/verify", { method: "POST", body: details }),
+  failPayment: (paymentId, reason) => request("/api/payments/fail", { method: "POST", body: { payment_id: paymentId, reason } }),
+
   // Explore & communities
   getCommunities: (search = "", joined = false) =>
     request(`/api/communities?${new URLSearchParams({ ...(search ? { search } : {}), ...(joined ? { joined: "true" } : {}) })}`),
@@ -119,6 +131,11 @@ export const api = {
   getFeed: (scope = "joined", sort = "hot") => request(`/api/explore/feed?scope=${scope}&sort=${sort}`),
   getRecommendations: () => request("/api/explore/recommendations"),
   getDestinationInsights: (name) => request(`/api/explore/destination?name=${encodeURIComponent(name)}`),
+
+  // Discover: destination guides
+  getGuides: (tag = "", search = "") =>
+    request(`/api/guides?${new URLSearchParams({ ...(tag ? { tag } : {}), ...(search ? { search } : {}) })}`),
+  getGuide: (guideId) => request(`/api/guides/${guideId}`),
 
   // Saved places
   savePlace: (place) => request("/api/saved-places/", { method: "POST", body: place }),

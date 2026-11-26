@@ -4,7 +4,9 @@ import Navbar from "./components/Navbar.jsx";
 import { Login, Register } from "./pages/AuthPages.jsx";
 import Community from "./pages/Community.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
+import Discover from "./pages/Discover.jsx";
 import Explore from "./pages/Explore.jsx";
+import GuidePage from "./pages/GuidePage.jsx";
 import Landing from "./pages/Landing.jsx";
 import PostPage from "./pages/PostPage.jsx";
 import Profile from "./pages/Profile.jsx";
@@ -47,6 +49,8 @@ export default function App() {
           <Route path="/trips/new" element={<Protected><NewTrip /></Protected>} />
           <Route path="/trips/:tripId" element={<Protected><TripDetail /></Protected>} />
           <Route path="/places" element={<Protected><SavedPlaces /></Protected>} />
+          <Route path="/discover" element={<Protected><Discover /></Protected>} />
+          <Route path="/discover/:guideId" element={<Protected><GuidePage /></Protected>} />
           <Route path="/explore" element={<Protected><Explore /></Protected>} />
           <Route path="/explore/:communityId" element={<Protected><Community /></Protected>} />
           <Route path="/posts/:postId" element={<Protected><PostPage /></Protected>} />

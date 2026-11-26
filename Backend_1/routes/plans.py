@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from db import get_cursor, new_id
 from models.trips import PlanItemRequest, ReplaceItemRequest, SwapItemsRequest, UpdatePlanItemRequest
-from routes.trips import get_owned_trip
+from routes.trips import get_member_trip, get_owned_trip
 from services import geo, planner
 from services.security import current_user_id
 
@@ -53,7 +53,7 @@ def check_day(trip: dict, day_number: int):
 @router.get("/{trip_id}")
 def get_plan(trip_id: str, me: str = Depends(current_user_id)):
     with get_cursor() as cur:
-        trip = get_owned_trip(cur, trip_id, me)
+        trip = get_member_trip(cur, trip_id, me)
         items = load_items(cur, trip_id)
     return plan_response(trip, items)
 
@@ -204,7 +204,7 @@ def replace_with_backup(trip_id: str, request: ReplaceItemRequest, me: str = Dep
 @router.get("/{trip_id}/adaptive")
 def adaptive(trip_id: str, me: str = Depends(current_user_id)):
     with get_cursor() as cur:
-        trip = get_owned_trip(cur, trip_id, me)
+        trip = get_member_trip(cur, trip_id, me)
         items = load_items(cur, trip_id)
         cur.execute("SELECT backup_id, title, category FROM trip_backup_places WHERE trip_id = %s ORDER BY created_at",
                     (trip_id,))
