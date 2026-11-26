@@ -98,3 +98,70 @@ export function osmEmbedUrl(lat, lon, zoom = 0.05) {
 export function osmLink(lat, lon) {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=13/${lat}/${lon}`;
 }
+
+// ---------- Smart planning ----------
+export const TRAVEL_TYPES = [
+  { value: "self", label: "Self-planned", icon: "🧭" },
+  { value: "solo", label: "Solo", icon: "🎒" },
+  { value: "couple", label: "Couple", icon: "💑" },
+  { value: "family", label: "Family", icon: "👨‍👩‍👧" },
+  { value: "group", label: "Friends / group", icon: "👯" },
+  { value: "agency", label: "Travel agency", icon: "🏢" },
+];
+
+export const INTERESTS = [
+  { value: "culture", label: "Culture & history", icon: "🏛️" },
+  { value: "nature", label: "Nature", icon: "🌳" },
+  { value: "adventure", label: "Adventure", icon: "🎢" },
+  { value: "food", label: "Food", icon: "🍛" },
+  { value: "shopping", label: "Shopping", icon: "🛍️" },
+  { value: "spiritual", label: "Spiritual", icon: "🛕" },
+  { value: "nightlife", label: "Nightlife", icon: "🌃" },
+  { value: "relaxation", label: "Relaxation", icon: "🧘" },
+];
+
+const ACTIVITY_ICONS = {
+  culture: "🏛️", nature: "🌳", adventure: "🎢", food: "🍛", shopping: "🛍️", spiritual: "🛕",
+  nightlife: "🌃", relaxation: "🧘", sightseeing: "📸", transport: "🚆", custom: "⭐",
+};
+export const activityIcon = (category) => ACTIVITY_ICONS[category] || "📍";
+
+export const travelTypeLabel = (value) => TRAVEL_TYPES.find((t) => t.value === value) || TRAVEL_TYPES[0];
+
+export function formatINR(n) {
+  return "₹" + Math.round(n || 0).toLocaleString("en-IN");
+}
+
+export function dayDate(trip, dayNumber) {
+  const d = new Date(trip.start_date);
+  d.setDate(d.getDate() + dayNumber - 1);
+  return d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+}
+
+export function osmDirectionsLink(trip) {
+  if (trip.start_latitude == null || trip.dest_latitude == null) return null;
+  return `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${trip.start_latitude},${trip.start_longitude};${trip.dest_latitude},${trip.dest_longitude}`;
+}
+
+// ---------- Communities ----------
+export const POST_TYPES = [
+  { value: "post", label: "Post", icon: "💬", cls: "bg-line/70 text-ink" },
+  { value: "question", label: "Question", icon: "❓", cls: "bg-sea/15 text-sea" },
+  { value: "tip", label: "Tip", icon: "💡", cls: "bg-saffron/25 text-amber-800" },
+  { value: "gem", label: "Hidden gem", icon: "💎", cls: "bg-clay/15 text-clay-dark" },
+  { value: "update", label: "Update", icon: "📢", cls: "bg-ink text-sand" },
+  { value: "poll", label: "Poll", icon: "📊", cls: "bg-purple-100 text-purple-800" },
+];
+export const postType = (value) => POST_TYPES.find((t) => t.value === value) || POST_TYPES[0];
+
+export function timeAgo(iso) {
+  const secs = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (secs < 60) return "just now";
+  const mins = secs / 60;
+  if (mins < 60) return `${Math.floor(mins)}m ago`;
+  const hours = mins / 60;
+  if (hours < 24) return `${Math.floor(hours)}h ago`;
+  const days = hours / 24;
+  if (days < 30) return `${Math.floor(days)}d ago`;
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}

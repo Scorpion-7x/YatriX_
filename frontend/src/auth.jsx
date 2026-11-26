@@ -1,13 +1,14 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
-// The backend has no tokens: login just returns the user object.
-// We keep that user in localStorage so a page refresh stays logged in.
+// Logged-in user + login token, kept in localStorage so a refresh stays logged in.
+// Stored shape: { user_id, name, email, token }
 const AuthContext = createContext(null);
 const STORAGE_KEY = "yatrix_user";
 
 function loadUser() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const u = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return u?.token ? u : null; // sessions from before tokens existed must log in again
   } catch {
     return null;
   }
@@ -16,7 +17,7 @@ function loadUser() {
 export function AuthProvider({ children }) {
   const [user, setUserState] = useState(loadUser);
 
-  const setUser = (u) => {
+  const save = (u) => {
     setUserState(u);
     try {
       if (u) localStorage.setItem(STORAGE_KEY, JSON.stringify(u));
@@ -26,9 +27,20 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const logout = () => setUser(null);
+  // After login/register: user object + token from the backend
+  const login = (userData, token) => save({ ...userData, token });
+  // After a profile update: keep the existing token
+  const updateUser = (changes) => save({ ...user, ...changes });
+  const logout = () => save(null);
 
-  return <AuthContext.Provider value={{ user, setUser, logout }}>{children}</AuthContext.Provider>;
+  // api.js fires this when the backend rejects the token
+  useEffect(() => {
+    const onExpired = () => save(null);
+    window.addEventListener("yatrix:logout", onExpired);
+    return () => window.removeEventListener("yatrix:logout", onExpired);
+  }, []);
+
+  return <AuthContext.Provider value={{ user, login, updateUser, logout }}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);

@@ -5,6 +5,7 @@ import { useAuth } from "../auth.jsx";
 const links = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/trips", label: "My Trips" },
+  { to: "/explore", label: "Explore" },
   { to: "/places", label: "Saved Places" },
   { to: "/weather", label: "Weather" },
 ];

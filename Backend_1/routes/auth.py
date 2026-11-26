@@ -1,93 +1,57 @@
 from fastapi import APIRouter, HTTPException
-from uuid import uuid4
 
-from models.users import RegisterRequest, LoginRequest
-from services.storage import read_json, write_json
+from db import get_cursor, new_id
+from models.users import LoginRequest, RegisterRequest
+from services.security import create_token, hash_password, verify_password
 
-
-router = APIRouter(
-    prefix="/api/auth",
-    tags=["Authentication"]
-)
+router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
 @router.post("/register")
 def register(request: RegisterRequest):
+    email = request.email.lower()
 
-    users = read_json("users.json")
+    with get_cursor() as cur:
+        cur.execute("SELECT 1 FROM users WHERE email = %s", (email,))
+        if cur.fetchone():
+            raise HTTPException(status_code=409, detail="Email is already registered.")
 
-    # Check whether email is already registered
-    existing_user = next(
-        (
-            user for user in users
-            if user["email"].lower() == request.email.lower()
-        ),
-        None
-    )
-
-    if existing_user:
-        raise HTTPException(
-            status_code=409,
-            detail="Email is already registered."
+        cur.execute(
+            """
+            INSERT INTO users (user_id, name, email, password_hash)
+            VALUES (%s, %s, %s, %s)
+            RETURNING user_id, name, email
+            """,
+            (new_id("USR"), request.name.strip(), email, hash_password(request.password)),
         )
-
-    # Create new user
-    new_user = {
-        "user_id": "USR-" + uuid4().hex[:8].upper(),
-        "name": request.name,
-        "email": request.email.lower(),
-        "password": request.password
-    }
-
-    users.append(new_user)
-
-    write_json("users.json", users)
+        user = cur.fetchone()
 
     return {
         "success": True,
         "message": "Registration successful.",
-        "user": {
-            "user_id": new_user["user_id"],
-            "name": new_user["name"],
-            "email": new_user["email"]
-        }
+        "user": user,
+        "token": create_token(user["user_id"]),
     }
 
 
 @router.post("/login")
 def login(request: LoginRequest):
+    with get_cursor() as cur:
+        cur.execute(
+            "SELECT user_id, name, email, password_hash FROM users WHERE email = %s",
+            (request.email.lower(),),
+        )
+        user = cur.fetchone()
 
-    users = read_json("users.json")
-
-    # Find user using email
-    user = next(
-        (
-            user for user in users
-            if user["email"].lower() == request.email.lower()
-        ),
-        None
-    )
-
-    # Email not registered
     if user is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Account not found. Please register first."
-        )
+        raise HTTPException(status_code=404, detail="Account not found. Please register first.")
 
-    # Password doesn't match
-    if user["password"] != request.password:
-        raise HTTPException(
-            status_code=401,
-            detail="Incorrect password."
-        )
+    if not verify_password(request.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Incorrect password.")
 
     return {
         "success": True,
         "message": "Login successful.",
-        "user": {
-            "user_id": user["user_id"],
-            "name": user["name"],
-            "email": user["email"]
-        }
+        "user": {"user_id": user["user_id"], "name": user["name"], "email": user["email"]},
+        "token": create_token(user["user_id"]),
     }

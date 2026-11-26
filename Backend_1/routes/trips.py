@@ -1,200 +1,127 @@
-from fastapi import APIRouter, HTTPException
-from models.trips import CreateTripRequest
-from services.storage import read_json, write_json
+from fastapi import APIRouter, Depends, HTTPException
+
+from db import get_cursor, new_id
 from models.trips import CreateTripRequest, UpdateTripRequest
-import uuid
+from services import geo
+from services.security import current_user_id, ensure_same_user
+
+router = APIRouter(prefix="/api/trips", tags=["Trips"])
+
+TRIP_COLUMNS = """trip_id, user_id, destination, start_location, start_date, end_date,
+    budget, travellers, travel_type, interests,
+    start_latitude, start_longitude, dest_latitude, dest_longitude, route_km, route_minutes, created_at"""
 
 
-router = APIRouter(
-    prefix="/api/trips",
-    tags=["Trips"]
-)
+def locate(start_location: str, destination: str) -> dict:
+    """Coordinates for both places + road route between them (None where unknown)."""
+    start, dest = geo.geocode(start_location), geo.geocode(destination)
+    route = None
+    if start and dest:
+        route = geo.road_route(start["latitude"], start["longitude"], dest["latitude"], dest["longitude"])
+    return {
+        "start_latitude": start and start["latitude"],
+        "start_longitude": start and start["longitude"],
+        "dest_latitude": dest and dest["latitude"],
+        "dest_longitude": dest and dest["longitude"],
+        "route_km": route and route["km"],
+        "route_minutes": route and route["minutes"],
+    }
+
+
+def get_owned_trip(cur, trip_id: str, user_id: str) -> dict:
+    """Fetch a trip, or raise 404 if it doesn't exist / belongs to someone else."""
+    cur.execute(f"SELECT {TRIP_COLUMNS} FROM trips WHERE trip_id = %s AND user_id = %s", (trip_id, user_id))
+    trip = cur.fetchone()
+    if trip is None:
+        raise HTTPException(status_code=404, detail="Trip not found.")
+    return trip
+
 
 @router.post("/")
-def create_trip(request: CreateTripRequest):
+def create_trip(request: CreateTripRequest, me: str = Depends(current_user_id)):
+    if request.user_id is not None:
+        ensure_same_user(request.user_id, me)
 
-    users = read_json("users.json")
+    where = locate(request.start_location, request.destination)
 
-    user = next(
-        (
-            user for user in users
-            if user["user_id"] == request.user_id
-        ),
-        None
-    )
-
-    if user is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Error 404 : User not found."
+    with get_cursor() as cur:
+        cur.execute(
+            f"""
+            INSERT INTO trips (trip_id, user_id, destination, start_location, start_date, end_date,
+                               budget, travellers, travel_type, interests,
+                               start_latitude, start_longitude, dest_latitude, dest_longitude,
+                               route_km, route_minutes)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING {TRIP_COLUMNS}
+            """,
+            (
+                new_id("TRIP"), me, request.destination.strip(), request.start_location.strip(),
+                request.start_date, request.end_date,
+                request.budget, request.travellers, request.travel_type, list(request.interests),
+                where["start_latitude"], where["start_longitude"], where["dest_latitude"], where["dest_longitude"],
+                where["route_km"], where["route_minutes"],
+            ),
         )
+        trip = cur.fetchone()
 
-    trips = read_json("trips.json")
+    return {"success": True, "message": "Trip created successfully.", "trip": trip}
 
-    trip_id = "TRIP-" + uuid.uuid4().hex[:8].upper()
-
-    new_trip = {
-        "trip_id": trip_id,
-        "user_id": request.user_id,
-        "destination": request.destination,
-        "start_location": request.start_location,
-        "start_date": request.start_date,
-        "end_date": request.end_date
-    }
-
-    trips.append(new_trip)
-
-    write_json("trips.json", trips)
-
-    return {
-        "success": True,
-        "message": "Trip created successfully.",
-        "trip": new_trip
-    }
 
 @router.get("/{user_id}")
-def get_user_trips(user_id: str):
+def get_user_trips(user_id: str, me: str = Depends(current_user_id)):
+    ensure_same_user(user_id, me)
 
-    users = read_json("users.json")
+    with get_cursor() as cur:
+        cur.execute(f"SELECT {TRIP_COLUMNS} FROM trips WHERE user_id = %s ORDER BY start_date", (user_id,))
+        trips = cur.fetchall()
 
-    # Check that the user exists
-    user = next(
-        (
-            user for user in users
-            if user["user_id"] == user_id
-        ),
-        None
-    )
+    return {"success": True, "user_id": user_id, "trips": trips}
 
-    if user is None:
-        raise HTTPException(
-            status_code=404,
-            detail="User not found."
-        )
-
-    trips = read_json("trips.json")
-
-    user_trips = [
-        trip for trip in trips
-        if trip["user_id"] == user_id
-    ]
-
-    return {
-        "success": True,
-        "user_id": user_id,
-        "trips": user_trips
-    }
 
 @router.get("/{user_id}/{trip_id}")
-def get_specific_trip(user_id: str, trip_id: str):
+def get_specific_trip(user_id: str, trip_id: str, me: str = Depends(current_user_id)):
+    ensure_same_user(user_id, me)
 
-    users = read_json("users.json")
+    with get_cursor() as cur:
+        trip = get_owned_trip(cur, trip_id, user_id)
 
-    # Checking if user exists or not
-    user = next(
-        (
-            user for user in users
-            if user["user_id"] == user_id
-        ),
-        None
-    )
+    return {"success": True, "trip": trip}
 
-    if user is None:
-        raise HTTPException(
-            status_code=404,
-            detail="User not found."
-        )
-
-    trips = read_json("trips.json")
-
-    # Find the trip belonging to this user
-    trip = next(
-        (
-            trip for trip in trips
-            if trip["trip_id"] == trip_id
-            and trip["user_id"] == user_id
-        ),
-        None
-    )
-
-    if trip is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Trip not found."
-        )
-
-    return {
-        "success": True,
-        "trip": trip
-    }
 
 @router.put("/{trip_id}")
-def update_trip(
-    trip_id: str,
-    request: UpdateTripRequest
-):
+def update_trip(trip_id: str, request: UpdateTripRequest, me: str = Depends(current_user_id)):
+    changes = request.model_dump(exclude_unset=True)
+    changes = {k: v for k, v in changes.items() if v is not None}
 
-    trips = read_json("trips.json")
+    with get_cursor() as cur:
+        trip = get_owned_trip(cur, trip_id, me)
 
-    trip = next(
-        (
-            trip for trip in trips
-            if trip["trip_id"] == trip_id
-        ),
-        None
-    )
+        start = changes.get("start_date", trip["start_date"])
+        end = changes.get("end_date", trip["end_date"])
+        if end < start:
+            raise HTTPException(status_code=422, detail="Return date can't be before the departure date.")
 
-    if trip is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Trip not found."
-        )
+        # Places changed -> look up new coordinates and route
+        if "destination" in changes or "start_location" in changes:
+            changes.update(locate(changes.get("start_location", trip["start_location"]),
+                                  changes.get("destination", trip["destination"])))
 
-    # Update only fields that were provided
-    if request.destination is not None:
-        trip["destination"] = request.destination
+        if changes:
+            columns = ", ".join(f"{col} = %s" for col in changes)  # column names come from our own model
+            cur.execute(
+                f"UPDATE trips SET {columns} WHERE trip_id = %s RETURNING {TRIP_COLUMNS}",
+                (*changes.values(), trip_id),
+            )
+            trip = cur.fetchone()
 
-    if request.start_location is not None:
-        trip["start_location"] = request.start_location
+    return {"success": True, "message": "Trip updated successfully.", "trip": trip}
 
-    if request.start_date is not None:
-        trip["start_date"] = request.start_date
-
-    if request.end_date is not None:
-        trip["end_date"] = request.end_date
-
-    write_json("trips.json", trips)
-
-    return {
-        "success": True,
-        "message": "Trip updated successfully.",
-        "trip": trip
-    }
 
 @router.delete("/{trip_id}")
-def delete_trip(trip_id: str):
+def delete_trip(trip_id: str, me: str = Depends(current_user_id)):
+    with get_cursor() as cur:
+        cur.execute("DELETE FROM trips WHERE trip_id = %s AND user_id = %s RETURNING trip_id", (trip_id, me))
+        if cur.fetchone() is None:
+            raise HTTPException(status_code=404, detail="Trip not found.")
 
-    trips = read_json("trips.json")
-
-    trip = next(
-        (
-            trip for trip in trips
-            if trip["trip_id"] == trip_id
-        ),
-        None
-    )
-
-    if trip is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Trip not found."
-        )
-
-    trips.remove(trip)
-
-    write_json("trips.json", trips)
-
-    return {
-        "success": True,
-        "message": "Trip deleted successfully."
-    }
+    return {"success": True, "message": "Trip deleted successfully."}

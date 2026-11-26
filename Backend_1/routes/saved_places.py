@@ -1,128 +1,59 @@
-from fastapi import APIRouter, HTTPException
+import psycopg
+from fastapi import APIRouter, Depends, HTTPException
+
+from db import get_cursor, new_id
 from models.places import SavePlaceRequest
-from services.storage import read_json, write_json
-import uuid
+from services.security import current_user_id, ensure_same_user
 
+router = APIRouter(prefix="/api/saved-places", tags=["Saved Places"])
 
-router = APIRouter(
-    prefix="/api/saved-places",
-    tags=["Saved Places"]
-)
+PLACE_COLUMNS = "place_id, user_id, name, latitude, longitude, category, created_at"
 
 
 @router.post("/")
-def save_place(request: SavePlaceRequest):
+def save_place(request: SavePlaceRequest, me: str = Depends(current_user_id)):
+    if request.user_id is not None:
+        ensure_same_user(request.user_id, me)
 
-    users = read_json("users.json")
+    try:
+        with get_cursor() as cur:
+            cur.execute(
+                f"""
+                INSERT INTO saved_places (place_id, user_id, name, latitude, longitude, category)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                RETURNING {PLACE_COLUMNS}
+                """,
+                (new_id("PLACE"), me, request.name.strip(), request.latitude, request.longitude, request.category),
+            )
+            place = cur.fetchone()
+    except psycopg.errors.UniqueViolation:
+        raise HTTPException(status_code=409, detail="Place is already saved.")
 
-    # Check that the user exists
-    user = next(
-        (
-            user for user in users
-            if user["user_id"] == request.user_id
-        ),
-        None
-    )
+    return {"success": True, "message": "Place saved successfully.", "place": place}
 
-    if user is None:
-        raise HTTPException(
-            status_code=404,
-            detail="User not found."
-        )
-
-    saved_places = read_json("saved_places.json")
-
-    # Prevent the same user from saving the same place twice
-    already_saved = any(
-        place["user_id"] == request.user_id
-        and place["name"].lower() == request.name.lower()
-        for place in saved_places
-    )
-
-    if already_saved:
-        raise HTTPException(
-            status_code=409,
-            detail="Place is already saved."
-        )
-
-    place_id = "PLACE-" + uuid.uuid4().hex[:8].upper()
-
-    new_place = {
-        "place_id": place_id,
-        "user_id": request.user_id,
-        "name": request.name,
-        "latitude": request.latitude,
-        "longitude": request.longitude,
-        "category": request.category
-    }
-
-    saved_places.append(new_place)
-
-    write_json("saved_places.json", saved_places)
-
-    return {
-        "success": True,
-        "message": "Place saved successfully.",
-        "place": new_place
-    }
 
 @router.get("/{user_id}")
-def get_saved_places(user_id: str):
+def get_saved_places(user_id: str, me: str = Depends(current_user_id)):
+    ensure_same_user(user_id, me)
 
-    users = read_json("users.json")
-
-    # Check that the user exists
-    user = next(
-        (
-            user for user in users
-            if user["user_id"] == user_id
-        ),
-        None
-    )
-
-    if user is None:
-        raise HTTPException(
-            status_code=404,
-            detail="User not found."
+    with get_cursor() as cur:
+        cur.execute(
+            f"SELECT {PLACE_COLUMNS} FROM saved_places WHERE user_id = %s ORDER BY created_at",
+            (user_id,),
         )
+        places = cur.fetchall()
 
-    saved_places = read_json("saved_places.json")
+    return {"success": True, "user_id": user_id, "places": places}
 
-    user_places = [
-        place for place in saved_places
-        if place["user_id"] == user_id
-    ]
-
-    return {
-        "success": True,
-        "user_id": user_id,
-        "places": user_places
-    }
 
 @router.delete("/{place_id}")
-def delete_saved_place(place_id: str):
-
-    saved_places = read_json("saved_places.json")
-
-    place = next(
-        (
-            place for place in saved_places
-            if place["place_id"] == place_id
-        ),
-        None
-    )
-
-    if place is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Saved place not found."
+def delete_saved_place(place_id: str, me: str = Depends(current_user_id)):
+    with get_cursor() as cur:
+        cur.execute(
+            "DELETE FROM saved_places WHERE place_id = %s AND user_id = %s RETURNING place_id",
+            (place_id, me),
         )
+        if cur.fetchone() is None:
+            raise HTTPException(status_code=404, detail="Saved place not found.")
 
-    saved_places.remove(place)
-
-    write_json("saved_places.json", saved_places)
-
-    return {
-        "success": True,
-        "message": "Saved place deleted successfully."
-    }
+    return {"success": True, "message": "Saved place deleted successfully."}

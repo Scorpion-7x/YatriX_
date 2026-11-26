@@ -13,14 +13,17 @@ It talks to the FastAPI backend in `Backend_1/`.
 | Register / Login | `/register`, `/login` | Create an account / sign in | `POST /api/auth/register`, `POST /api/auth/login` |
 | Dashboard | `/dashboard` | Stats, next trip, upcoming trips, saved places | `GET /api/trips/{user_id}`, `GET /api/saved-places/{user_id}` |
 | My Trips | `/trips` | All trips as boarding passes, with filter and search | `GET /api/trips/{user_id}` |
-| New Trip | `/trips/new` | Create a trip (with date validation) | `POST /api/trips/` |
-| Trip Detail | `/trips/:tripId` | Trip view, edit, delete, plus a 7-day destination forecast with trip days highlighted | `GET /api/trips/{user_id}/{trip_id}`, `PUT /api/trips/{trip_id}`, `DELETE /api/trips/{trip_id}`, `GET /api/weather` |
+| New Trip | `/trips/new` | Create a trip with travellers, budget, travel type and interests. The plan is generated straight away. | `POST /api/trips/`, `POST /api/trip-plans/{id}/generate` |
+| Trip Detail | `/trips/:tripId` | Trip view, edit, delete. Tabs: **Plan** (day-by-day itinerary, add/move/remove activities, adaptive weather alerts with one-click fixes), **Budget & route** (budget split, tips, suggested transport, OSRM road route), **Weather** (7-day forecast), **Community** (gems, tips, updates and questions for the destination) | `/api/trips/...`, `/api/trip-plans/...`, `GET /api/weather` |
 | Saved Places | `/places` | Search and save places by category, show each on an OpenStreetMap map with its weather, delete | `POST /api/saved-places/`, `GET /api/saved-places/{user_id}`, `DELETE /api/saved-places/{place_id}`, `GET /api/weather` |
 | Weather | `/weather` | Weather for any city or your current location | `GET /api/weather` |
+| Explore | `/explore` | For-you feed, trending feed (Hot/New/Top), community list with search and "new community"; sidebar with recommendations, hidden gems and updates | `/api/explore/...`, `/api/communities` |
+| Community | `/explore/:communityId` | Join/leave, post composer (post, question, tip, gem, update, poll), filter by type, sort, vote, answer polls | `/api/communities/{id}/...`, `/api/posts/{id}/vote`, `/poll` |
+| Post | `/posts/:postId` | Full post, comments/answers, mark best answer, delete own post/comment | `/api/posts/{id}`, `/comments`, `/accept` |
 | Profile | `/profile` | Edit name and email, delete account | `GET/PUT/DELETE /api/users/{user_id}` |
 
-The backend's weather and saved-places routes need latitude and longitude. The frontend gets them
-from a city name with the free Open-Meteo geocoding API, which needs no API key.
+Saved Places and the Weather page turn a city name into coordinates with the free Open-Meteo
+geocoding API (no API key). Trips get their coordinates from the backend.
 
 ## Running it (Windows PowerShell)
 
@@ -69,6 +72,9 @@ frontend/
     │   ├── TripForm.jsx      # Shared create/edit form
     │   ├── CitySearch.jsx    # Place search with suggestions
     │   ├── WeatherPanel.jsx  # Current weather + 7-day forecast
+    │   ├── PlanView.jsx      # Day-by-day plan with add / move / remove
+    │   ├── AdaptiveBanner.jsx# Weather alerts + Apply buttons
+    │   ├── BudgetRoute.jsx   # Budget split + getting there
     │   └── ui.jsx            # Alert, Spinner, PageHeader, EmptyState
     └── pages/
         ├── Landing.jsx  AuthPages.jsx  Dashboard.jsx  Trips.jsx
@@ -77,7 +83,7 @@ frontend/
 
 ## Notes
 
-- The backend has no tokens: login returns the user, and the frontend stores it in `localStorage`
-  to stay logged in. Logging out clears it.
-- The remaining synopsis features (smart plans, Explore communities, group trips, Memory Quests,
-  Memory Map) are listed on the landing page as roadmap items. They need backend endpoints first.
+- Login returns a signed token. The frontend stores it with the user in `localStorage` and sends it as
+  `Authorization: Bearer <token>`. If the backend rejects it (expired/invalid), the app logs out automatically.
+- The remaining synopsis features (group trips, Memory Quests, Memory Map) are listed on the landing page
+  as roadmap items and are coming in the next phases.

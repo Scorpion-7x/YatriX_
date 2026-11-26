@@ -5,7 +5,7 @@ import { useAuth } from "../auth.jsx";
 import { Alert, PageHeader } from "../components/ui.jsx";
 
 export default function Profile() {
-  const { user, setUser, logout } = useAuth();
+  const { user, updateUser, logout } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: user.name, email: user.email });
   const [error, setError] = useState("");
@@ -19,8 +19,8 @@ export default function Profile() {
     api
       .getUser(user.user_id)
       .then((res) => {
-        setUser(res.user);
-        setForm({ name: res.user.name, email: res.user.email });
+        // Update the stored copy only; don't overwrite anything the user is typing
+        updateUser({ name: res.user.name, email: res.user.email });
       })
       .catch((e) => {
         // Account was deleted on the server – log out locally too
@@ -47,7 +47,7 @@ export default function Profile() {
     setSaving(true);
     try {
       const res = await api.updateUser(user.user_id, changes);
-      setUser(res.user);
+      updateUser(res.user);
       setForm({ name: res.user.name, email: res.user.email });
       setNotice("Profile updated.");
     } catch (err) {

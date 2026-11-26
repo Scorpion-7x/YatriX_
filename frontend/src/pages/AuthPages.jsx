@@ -19,7 +19,7 @@ function AuthShell({ title, subtitle, children, footer }) {
 }
 
 export function Login() {
-  const { user, setUser } = useAuth();
+  const { user, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -35,7 +35,7 @@ export function Login() {
     setLoading(true);
     try {
       const res = await api.login(email.trim(), password);
-      setUser(res.user);
+      login(res.user, res.token);
       navigate(location.state?.from || "/dashboard", { replace: true });
     } catch (err) {
       setError(err.message);
@@ -75,7 +75,7 @@ export function Login() {
 }
 
 export function Register() {
-  const { user, setUser } = useAuth();
+  const { user, login } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
   const [error, setError] = useState("");
@@ -95,7 +95,7 @@ export function Register() {
     setLoading(true);
     try {
       const res = await api.register(form.name.trim(), form.email.trim(), form.password);
-      setUser(res.user); // log in straight after registering
+      login(res.user, res.token); // log in straight after registering
       navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(err.message);

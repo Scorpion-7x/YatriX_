@@ -2,8 +2,11 @@ import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth.jsx";
 import Navbar from "./components/Navbar.jsx";
 import { Login, Register } from "./pages/AuthPages.jsx";
+import Community from "./pages/Community.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
+import Explore from "./pages/Explore.jsx";
 import Landing from "./pages/Landing.jsx";
+import PostPage from "./pages/PostPage.jsx";
 import Profile from "./pages/Profile.jsx";
 import SavedPlaces from "./pages/SavedPlaces.jsx";
 import TripDetail from "./pages/TripDetail.jsx";
@@ -44,6 +47,9 @@ export default function App() {
           <Route path="/trips/new" element={<Protected><NewTrip /></Protected>} />
           <Route path="/trips/:tripId" element={<Protected><TripDetail /></Protected>} />
           <Route path="/places" element={<Protected><SavedPlaces /></Protected>} />
+          <Route path="/explore" element={<Protected><Explore /></Protected>} />
+          <Route path="/explore/:communityId" element={<Protected><Community /></Protected>} />
+          <Route path="/posts/:postId" element={<Protected><PostPage /></Protected>} />
           <Route path="/weather" element={<Protected><Weather /></Protected>} />
           <Route path="/profile" element={<Protected><Profile /></Protected>} />
           <Route path="*" element={<NotFound />} />

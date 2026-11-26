@@ -2,6 +2,10 @@ import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
 
 const available = [
+  { icon: "🪄", title: "Smart Travel Planning", text: "Tell us your budget, interests and travel type. Get a day-by-day plan built from real places." },
+  { icon: "🌧️", title: "Adaptive Plans", text: "Bad weather on a trip day? See which outdoor plans are affected and fix them in one click." },
+  { icon: "👥", title: "Explore & Communities", text: "Join destination communities. Share posts, ask questions, run polls, vote and comment." },
+  { icon: "💎", title: "Updates & Hidden Gems", text: "Live traveller updates and community-ranked hidden gems for the places you're visiting." },
   { icon: "🎫", title: "Trip Planner", text: "Create trips with start point, destination and dates — all kept in one place." },
   { icon: "🌦️", title: "Destination Weather", text: "Live conditions and a 7-day forecast, with your trip days highlighted." },
   { icon: "📍", title: "Saved Places", text: "Bookmark cities, monuments and food spots, pinned on OpenStreetMap." },
@@ -9,9 +13,6 @@ const available = [
 ];
 
 const coming = [
-  "Smart personalised plans (budget, interests, travel type)",
-  "Adaptive plans when conditions change",
-  "Explore — destination communities (Places)",
   "Group & collaborative trips",
   "Memory Quests & coin rewards",
   "Travel history, Memory Map & Travel Story",
@@ -82,7 +83,7 @@ export default function Landing() {
         <div className="mx-auto max-w-6xl px-5 py-16">
           <p className="eyebrow mb-2">Available now</p>
           <h2 className="mb-10 text-4xl font-bold">Everything for your next trip</h2>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {available.map((f) => (
               <div key={f.title} className="rounded-2xl border border-line bg-sand p-6">
                 <div className="text-4xl">{f.icon}</div>
