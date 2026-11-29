@@ -1,4 +1,4 @@
-# 🧭 YatriX – Smart Travel Management and Personalized Journey Platform
+#  YatriX – Smart Travel Management and Personalized Journey Platform
 
 **Plan smarter, adapt to the weather, travel together, and discover where to go next, all in one place.**
 
@@ -25,15 +25,15 @@ YatriX is a full-stack travel web app. It builds a day-by-day trip plan from rea
 
 ---
 
-## 💡 Why YatriX?
+## Why we built YatriX?
 
 Planning a trip today means juggling many apps: one for the itinerary, one for the weather, one for maps, one for reviews, a chat group to ask locals, and yet another to collect money from friends. YatriX brings all of this into **one platform for planning, managing and sharing journeys**.
 
 ---
 
-## ✨ Features
+## Features :
 
-### 🪄 1. Smart Travel Planning
+### 1. Smart Travel Planning
 Tell YatriX where you're going, your dates, budget, number of travellers, travel type (self-planned, solo, couple, family, group or agency) and interests (culture, nature, food, adventure, shopping, spiritual, nightlife, relaxation).
 
 - YatriX finds **real attractions, restaurants and markets** near your destination from OpenStreetMap and builds a **day-by-day plan** (morning / afternoon / evening) that matches your interests.
@@ -41,25 +41,25 @@ Tell YatriX where you're going, your dates, budget, number of travellers, travel
 - You can **add your own activities**, **move** them to another day or time, or **remove** them. Regenerating the plan keeps your own activities.
 - **Budget & route tab:** your budget is split into travel, stay, food and activities with tips, and YatriX suggests how to get there (car, bus, train or flight) using the real road distance and driving time from OSRM.
 
-### 🌧️ 2. Adaptive Travel Management
+### 2. Adaptive Travel Management
 YatriX checks the **16-day weather forecast** for your trip days.
 
 - If rain, a storm or extreme heat is expected on a day with **outdoor plans**, you get an alert.
 - It suggests fixes you can apply in **one click**: swap the outdoor activity with an indoor one from a sunnier day, or replace it with a nearby **indoor alternative** (museum, mall, café) that YatriX kept aside when building the plan.
 
-### 👥 3. Explore & Travel Communities
+### 3. Explore & Travel Communities
 Every destination has a **community** (Jaipur, Goa, Manali and more, and users can create new ones).
 
 - **Join** communities and share **posts, questions, tips, hidden gems, live updates and polls**, with an optional photo or video link.
 - **Vote** posts up or down, **comment**, answer **polls**, and mark the **best answer** to your question.
 - Sort by **Hot**, **New** or **Top**, and filter by post type.
 
-### 💎 4. Traveller Updates & Recommendations
+### 4. Traveller Updates & Recommendations
 - A **personal feed** from the communities you joined, and a trending feed from all of them.
 - **Communities picked for your upcoming trips**, trending places, top hidden gems and recent live updates.
 - Each trip has a **Community tab** showing gems, tips, updates and questions for that exact destination.
 
-### 🌏 5. Discover: trending places and travel guides
+### 5. Discover: trending places and travel guides
 A recommendations section with **10 destination guides** written like travel blogs: Jaipur, Goa, Manali, Agra, Varanasi, Rishikesh, Udaipur, Munnar, Darjeeling and Hampi.
 
 - **🔥 Trending this week** ranks places by what YatriX users are viewing, planning trips to and posting about (calculated in SQL).
@@ -68,7 +68,7 @@ A recommendations section with **10 destination guides** written like travel blo
 - **Save** a place, **join** the destination's community, or press **✈ Plan a trip** to open the trip form with the destination already filled in.
 - Photos come from Wikipedia / Wikimedia Commons and are cached in the database.
 
-### 💳 6. Group Trips & Payments
+### 6. Group Trips & Payments
 Travel with friends and collect money without the awkward "who paid what" chat.
 
 - The trip organiser **adds friends by their YatriX email**. The trip then shows up in their *My trips* too, with a read-only plan.
@@ -78,7 +78,7 @@ Travel with friends and collect money without the awkward "who paid what" chat.
 - Payments are protected: a member who has paid can't be removed, and a trip with payments can't be deleted, so no payment record is ever lost.
 - **Demo mode:** without Razorpay keys, the app shows a pretend checkout so the whole flow can still be demonstrated.
 
-### 🧳 And the everyday basics
+### And the everyday basics
 - 🔐 **Accounts:** sign up, log in, edit or delete your profile. Passwords are hashed and logins use signed tokens.
 - 🎫 **Trips as boarding passes,** with search and filters (upcoming, on the road, completed).
 - 🏠 **Dashboard:** next trip countdown, upcoming trips, saved places and trending destinations.
@@ -96,13 +96,9 @@ Travel with friends and collect money without the awkward "who paid what" chat.
 | 3 | Explore & Travel Communities | ✅ Done |
 | 4 | Traveller Updates & Recommendations | ✅ Done, plus the Discover section |
 | 5 | Group & Collaborative Travel | ✅ Done as shared trips with budget splitting and payments |
-| 6 | Memory Quests & Rewards | ➖ Left out of scope |
-| 7 | Travel History & Digital Memories | ➖ Left out of scope |
-| 8 | Memory Map & Travel Story | 🔜 Future scope |
-
 ---
 
-## 🛠️ What we built
+## What we built
 
 YatriX started as a FastAPI backend with a Flutter frontend that stored data in JSON files. We rebuilt and extended it in phases:
 
@@ -118,7 +114,7 @@ Everything uses **free services that need no API key**, except Razorpay, which i
 
 ---
 
-## 🚀 Run it on your computer
+## How to Run it on your computer ?
 
 ### What you need
 
@@ -131,7 +127,7 @@ Everything uses **free services that need no API key**, except Razorpay, which i
 
 You'll keep **two terminals** open: one for the backend, one for the frontend.
 
-> 🍎 On macOS / Linux, use `python3` and `pip3` wherever this guide says `python` and `pip`.
+> On macOS / Linux, use `python3` and `pip3` wherever this guide says `python` and `pip`.
 
 ### Step 1: Get the code
 
@@ -177,7 +173,7 @@ DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/yatrix
 SECRET_KEY=any-long-random-text
 ```
 
-> 🍎 With Homebrew PostgreSQL there's usually no password; use `postgresql://YOUR_MAC_USERNAME@localhost:5432/yatrix`.
+> With Homebrew PostgreSQL there's usually no password; use `postgresql://YOUR_MAC_USERNAME@localhost:5432/yatrix`.
 
 Install the packages and start the server:
 
@@ -260,7 +256,7 @@ If you have data from the earlier JSON version, run `python migrate_json.py` onc
 
 ---
 
-## 🎬 Try it out: a 5-minute tour
+## Try it out: a 5-minute tour
 
 1. **Sign up** and land on the Dashboard.
 2. **Plan a trip:** *My Trips → + Plan a trip*. Try Delhi → Jaipur, 3 days, ₹12,000, 3 travellers, *Friends / group*, interests *Culture* and *Food*. The plan is built straight away.
@@ -271,7 +267,7 @@ If you have data from the earlier JSON version, run `python migrate_json.py` onc
 
 ---
 
-## 🧯 Troubleshooting
+##  Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -289,7 +285,7 @@ If you have data from the earlier JSON version, run `python migrate_json.py` onc
 
 ---
 
-## 🧰 Tech stack and external APIs
+## Tech stack and external APIs
 
 | Layer | Technology |
 |---|---|
@@ -310,7 +306,7 @@ If you have data from the earlier JSON version, run `python migrate_json.py` onc
 
 ---
 
-## 📁 Project structure
+## Project structure
 
 ```
 YatriX_/
@@ -350,7 +346,7 @@ YatriX_/
 
 ---
 
-## 🗄️ Database design
+## Database design
 
 17 tables and 2 views in PostgreSQL. The full schema is in [`Backend_1/schema.sql`](Backend_1/schema.sql).
 
@@ -393,7 +389,7 @@ An optional webhook (`/api/payments/webhook`) confirms payments even if the brow
 
 ---
 
-## 🔌 API endpoints
+## API endpoints
 
 Open **http://localhost:8000/docs** while the backend is running to try every endpoint in the browser.
 
@@ -445,7 +441,7 @@ All endpoints except register, login, weather and the Razorpay webhook need the 
 
 ---
 
-## 🔒 Security
+## Security
 
 - **Passwords** are hashed with PBKDF2-SHA256 and a random salt. Plain passwords are never stored.
 - **Login tokens** are signed with HMAC-SHA256 and expire after 7 days. The frontend logs out automatically when a token expires.
@@ -459,7 +455,7 @@ All endpoints except register, login, weather and the Razorpay webhook need the 
 
 ---
 
-## 🔭 Future scope
+## Future scope
 
 - 🗺️ **Memory Map & Travel Story** (synopsis feature 8): your completed trips and saved places on an interactive map.
 - 🧭 Interactive trip map (Leaflet) with every plan stop and the route drawn on it.
@@ -469,7 +465,7 @@ All endpoints except register, login, weather and the Razorpay webhook need the 
 
 ---
 
-## 🎯 Project purpose
+## Project purpose
 
 Travel planning today is spread across many apps. YatriX brings planning, weather, maps, communities, recommendations and group payments together into one platform for planning, managing and remembering journeys.
 
